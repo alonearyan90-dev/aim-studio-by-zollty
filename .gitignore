@@ -1,0 +1,11 @@
+# Android build outputs & private signing keys
+android/build/
+android/assets/www/
+*.jks
+*.keystore
+*.apk
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vercel/

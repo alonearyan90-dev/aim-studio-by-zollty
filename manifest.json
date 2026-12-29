@@ -1,0 +1,10 @@
+{
+  "name": "Aim STudio by zollty",
+  "short_name": "AimSTudio",
+  "description": "BGMI Aim Trainer for Mobile (Touch + Real Gyroscope) and PC Mouse",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#090e17",
+  "theme_color": "#f5a623"
+}

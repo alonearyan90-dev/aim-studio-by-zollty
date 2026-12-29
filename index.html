@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#090e17" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Aim STudio by zollty — BGMI Aim Trainer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Live 3D Range Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Portrait Rotate Hint -->
+  <div id="rotateHint" class="rotate-hint hidden">
+    <div class="rotate-card">
+      <div class="rotate-icon">📱↻</div>
+      <h2>Rotate to Landscape</h2>
+      <p>BGMI jiggle &amp; spray training ke liye phone ko landscape mode mein ghuma lo.</p>
+      <button id="btnDismissRotate" class="sec-btn mt-12">Continue Anyway</button>
+    </div>
+  </div>
+
+  <!-- ==================== CLEAN LOBBY OVERLAY ==================== -->
+  <div id="lobbyOverlay" class="overlay lobby-overlay">
+    <!-- Top Corner Bar: Profile (Left) + Settings (Right) -->
+    <header class="lobby-topbar">
+      <button id="btnProfile" class="profile-chip" title="Tap to edit name">
+        <div id="profileAvatar" class="profile-avatar">Z</div>
+        <div class="profile-info">
+          <div class="profile-name-row">
+            <span id="profileName" class="profile-name">Zollty Soldier</span>
+            <span class="edit-dot">✎</span>
+          </div>
+          <span id="profileRank" class="profile-rank">UNRANKED</span>
+        </div>
+      </button>
+
+      <div class="top-right-btns">
+        <button id="btnHistory" class="round-icon-btn" title="Match History">📊</button>
+        <button id="btnSettings" class="round-icon-btn settings-pill" title="Settings">⚙ <span>Settings</span></button>
+      </div>
+    </header>
+
+    <!-- Scrollable Clean Vertical Stack -->
+    <main class="lobby-stack">
+      <!-- TOP HERO: BRAND + START / PLAY + YOUTUBE NOTE -->
+      <section class="hero-start">
+        <h1 class="hero-title">Aim STudio <span class="brand-by">by zollty</span></h1>
+        <button id="btnStart" class="play-hero-btn">
+          <span class="play-tri">▶</span>
+          <span class="play-text">
+            <strong>PLAY</strong>
+            <small>3 Rounds × 2 Min · Full Report</small>
+          </span>
+        </button>
+        <p class="support-note">
+          Made with ❤️ · Please support on YouTube — <strong>Zollty Playz</strong>
+        </p>
+      </section>
+
+      <!-- 01: MAPS -->
+      <section class="clean-section">
+        <div class="sec-label"><span>MAP</span></div>
+        <div id="mapGrid" class="map-strip"></div>
+      </section>
+
+      <!-- 02: GUNS + SCOPES -->
+      <section class="clean-section">
+        <div class="sec-label">
+          <span>GUNS</span>
+          <div id="scopeGrid" class="scope-inline-strip"></div>
+        </div>
+        <div id="weaponGrid" class="gun-strip"></div>
+      </section>
+
+      <!-- 03: TRAINING TYPE -->
+      <section class="clean-section">
+        <div class="sec-label"><span>TRAINING TYPE</span></div>
+        <div id="modeGrid" class="mode-strip"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== IN-GAME HUD ==================== -->
+  <div id="hudOverlay" class="hud-overlay hidden">
+    <div class="hud-top">
+      <div class="hud-stats">
+        <div class="hud-chip"><span class="lbl">HS</span><strong id="hudHs" class="c-amber">0</strong></div>
+        <div class="hud-chip"><span class="lbl">BODY</span><strong id="hudBody" class="c-cyan">0</strong></div>
+        <div class="hud-chip"><span class="lbl">MISS</span><strong id="hudMiss" class="c-red">0</strong></div>
+        <div class="hud-chip"><span class="lbl">ACC</span><strong id="hudAcc">0%</strong></div>
+        <div class="hud-chip hide-sm"><span class="lbl">SCORE</span><strong id="hudScore" class="c-green">0</strong></div>
+      </div>
+
+      <div class="hud-center-timer">
+        <div class="hud-round-row">
+          <span id="hudRoundText">R1 / 3</span>
+          <span class="dot-sep">·</span>
+          <span id="hudSubMode" class="hud-submode">JIGGLE</span>
+        </div>
+        <div id="hudTimer" class="hud-timer">02:00</div>
+      </div>
+
+      <div class="hud-right-actions">
+        <span id="hudGyroBadge" class="hud-pill cyan hide-sm">FULL GYRO</span>
+        <button id="btnHudMute" class="hud-btn" title="Mute">🔊</button>
+        <button id="btnHudPause" class="hud-btn" title="Pause">II</button>
+      </div>
+    </div>
+
+    <!-- ===== CUSTOMIZABLE MOBILE TOUCH CONTROLS ===== -->
+    <div id="touchControls" class="touch-controls hidden">
+      <div id="touchAimZone" class="touch-aim-zone"></div>
+
+      <div id="joyBase" class="joy-base custom-ctrl" data-ctrl="joy">
+        <div id="joyKnob" class="joy-knob"></div>
+        <span class="joy-label">JIGGLE</span>
+      </div>
+
+      <button id="btnTouchFireLeft" class="touch-btn fire-btn custom-ctrl" data-ctrl="fireL">FIRE</button>
+      <button id="btnTouchFireRight" class="touch-btn fire-btn custom-ctrl" data-ctrl="fireR">FIRE</button>
+      <button id="btnTouchAds" class="touch-btn ads-btn custom-ctrl" data-ctrl="ads">SCOPE</button>
+      <button id="btnTouchCrouch" class="touch-btn mini-btn custom-ctrl" data-ctrl="crouch">CROUCH</button>
+      <button id="btnTouchReload" class="touch-btn mini-btn custom-ctrl" data-ctrl="reload">R</button>
+      <button id="btnTouchRecenter" class="touch-btn mini-btn custom-ctrl" data-ctrl="recenter">⌖</button>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-keys">
+        <span><kbd>LMB</kbd> Fire</span>
+        <span><kbd>RMB</kbd> ADS</span>
+        <span><kbd>C</kbd> <span id="hudCrouchState">Stand</span></span>
+        <span><kbd>R</kbd> Reload</span>
+        <span><kbd>G</kbd> Gyro</span>
+      </div>
+
+      <div class="hud-scopes" id="hudScopes">
+        <button data-scope="hip"><kbd>1</kbd> HIP</button>
+        <button data-scope="reddot"><kbd>2</kbd> RD</button>
+        <button data-scope="3x"><kbd>3</kbd> 3X</button>
+        <button data-scope="4x"><kbd>4</kbd> 4X</button>
+      </div>
+
+      <div class="hud-ammo-box">
+        <div class="hud-weapon-line">
+          <span id="hudWeaponName">M416</span>
+          <span id="hudScopeName" class="hud-scope-tag">RD</span>
+        </div>
+        <div class="hud-ammo">
+          <strong id="hudAmmo">40</strong><span id="hudMag"> / 40</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="lockHint" class="lock-hint hidden">
+      Click arena for FPS Mouse Lock · Or drag/aim directly
+    </div>
+  </div>
+
+  <!-- ==================== INTERACTIVE CONTROL LAYOUT EDITOR ==================== -->
+  <div id="controlEditor" class="control-editor hidden">
+    <div class="editor-bar">
+      <div class="editor-title">
+        <strong>EDIT CONTROLS</strong>
+        <span id="editorSelectedLabel">Tap any button &amp; drag</span>
+      </div>
+      <div class="editor-sliders">
+        <label>
+          <span>Size <b id="edSizeVal">100%</b></span>
+          <input id="edSizeSlider" type="range" min="60" max="160" step="5" value="100" />
+        </label>
+        <label>
+          <span>Opacity <b id="edOpacityVal">90%</b></span>
+          <input id="edOpacitySlider" type="range" min="25" max="100" step="5" value="90" />
+        </label>
+      </div>
+      <div class="editor-actions">
+        <button id="btnEdReset" class="sec-btn compact-sm">Reset</button>
+        <button id="btnEdCancel" class="sec-btn compact-sm danger">Cancel</button>
+        <button id="btnEdSave" class="cta-btn compact-sm">Save Layout</button>
+      </div>
+    </div>
+    <div id="editorStage" class="editor-stage"></div>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settingsOverlay" class="overlay center-overlay hidden">
+    <div class="modal-card wide settings-modal">
+      <div class="modal-head-row">
+        <div>
+          <h2 class="modal-title">⚙ Settings</h2>
+          <p class="modal-sub">Aim STudio by zollty · Controls, Gyro, Display &amp; Audio</p>
+        </div>
+        <button id="btnCloseSettings" class="hud-btn">✕ Close</button>
+      </div>
+
+      <div class="settings-grid mt-12">
+        <!-- Column 1: Gyroscope & Sensitivity -->
+        <div class="set-group">
+          <h3>Gyroscope &amp; Lens</h3>
+          <div class="preset-row">
+            <button class="preset-btn" data-preset="bgmi_gyro">Full Gyro</button>
+            <button class="preset-btn" data-preset="bgmi_claw">4-Finger</button>
+            <button class="preset-btn" data-preset="bgmi_nongyro">Non-Gyro</button>
+          </div>
+
+          <div class="field-group mt-8">
+            <div class="field-label"><span>Gyro Mode</span><strong id="gyroModeLabel" class="accent-cyan">FULL GYRO</strong></div>
+            <div class="seg-row" id="gyroSeg">
+              <button data-gyro="off">OFF</button>
+              <button data-gyro="ads">ADS</button>
+              <button data-gyro="full" class="active">Full</button>
+            </div>
+          </div>
+
+          <label class="switch-row">
+            <span>Reverse Gyro (Invert Gyroscope)</span>
+            <input id="reverseGyroToggle" type="checkbox" />
+          </label>
+
+          <div class="field-group">
+            <div class="field-label"><span>Gyroscope Sensitivity</span><strong id="gyroSensVal">280%</strong></div>
+            <input id="gyroSensSlider" type="range" min="100" max="400" step="10" value="280" />
+          </div>
+
+          <div class="field-group">
+            <div class="field-label"><span>Lens / ADS Sensitivity</span><strong id="adsSensVal">95%</strong></div>
+            <input id="adsSensSlider" type="range" min="25" max="220" step="5" value="95" />
+          </div>
+
+          <label class="switch-row">
+            <span>Hold RMB to Scope (PC)</span>
+            <input id="holdAdsToggle" type="checkbox" />
+          </label>
+        </div>
+
+        <!-- Column 2: Graphics, Audio, Brightness & Controls -->
+        <div class="set-group">
+          <h3>Graphics, Audio &amp; Controls</h3>
+
+          <div class="field-group">
+            <div class="field-label"><span>Graphics Quality</span><strong id="gfxLabel">MEDIUM</strong></div>
+            <div class="seg-row" id="gfxSeg">
+              <button data-gfx="low">Low</button>
+              <button data-gfx="medium" class="active">Medium</button>
+              <button data-gfx="high">High</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label"><span>Volume</span><strong id="volVal">65%</strong></div>
+            <input id="volSlider" type="range" min="0" max="100" step="5" value="65" />
+          </div>
+
+          <div class="field-group">
+            <div class="field-label"><span>Brightness</span><strong id="brightVal">100%</strong></div>
+            <input id="brightSlider" type="range" min="50" max="150" step="5" value="100" />
+          </div>
+
+          <div class="field-group">
+            <div class="field-label"><span>Crosshair Color</span></div>
+            <div class="color-swatches" id="colorSwatches">
+              <button data-color="green" class="swatch active" style="--sw:#4ade80"></button>
+              <button data-color="cyan" class="swatch" style="--sw:#22d3ee"></button>
+              <button data-color="amber" class="swatch" style="--sw:#fbbf24"></button>
+              <button data-color="red" class="swatch" style="--sw:#ff4655"></button>
+              <button data-color="white" class="swatch" style="--sw:#f8fafc"></button>
+            </div>
+          </div>
+
+          <div class="ctrl-btns-box">
+            <button id="btnDeviceMode" class="sec-btn compact-sm">📱 Mobile Controls</button>
+            <button id="btnEditControls" class="cta-btn compact-sm">✎ Edit Controls</button>
+            <button id="btnResetControls" class="sec-btn compact-sm">↺ Reset Layout</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PROFILE NAME MODAL (UNLIMITED EDITS) ==================== -->
+  <div id="profileOverlay" class="overlay center-overlay hidden">
+    <div class="modal-card">
+      <h2 class="modal-title">Player Profile</h2>
+      <p class="modal-sub">Apna naam kabhi bhi change kar sakte ho (unlimited times!)</p>
+      <div class="profile-preview-card mt-12">
+        <div id="pmAvatar" class="profile-avatar lg">Z</div>
+        <div>
+          <strong id="pmRankName" class="c-amber">UNRANKED</strong>
+          <div id="pmBestScore" class="modal-sub">Best Score: 0</div>
+        </div>
+      </div>
+      <label class="modal-field mt-12" style="text-align:left">
+        <span>Player Name</span>
+        <input id="profileNameInput" type="text" maxlength="20" class="text-input" placeholder="Enter your gamer name" />
+      </label>
+      <div class="modal-btns">
+        <button id="btnSaveProfile" class="cta-btn compact">Save Name</button>
+        <button id="btnCloseProfile" class="sec-btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== COUNTDOWN OVERLAY ==================== -->
+  <div id="countdownOverlay" class="overlay center-overlay hidden">
+    <div class="countdown-box">
+      <div id="countdownSub" class="countdown-sub">ROUND 1 OF 3 · JIGGLE TRACING</div>
+      <div id="countdownNum" class="countdown-num">3</div>
+      <div class="countdown-tip">Lock your crosshair at head level!</div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE OVERLAY ==================== -->
+  <div id="pauseOverlay" class="overlay center-overlay hidden">
+    <div class="modal-card">
+      <h2 class="modal-title">PAUSED</h2>
+      <p class="modal-sub">Aim STudio by zollty · Round <span id="pauseRound">1</span> / 3</p>
+
+      <div class="modal-quick-row">
+        <label class="modal-field">
+          <span>BGMI Weapon</span>
+          <select id="pauseWeaponSelect"></select>
+        </label>
+        <label class="modal-field">
+          <span>Scope</span>
+          <select id="pauseScopeSelect"></select>
+        </label>
+      </div>
+      <div class="modal-quick-row">
+        <label class="modal-field">
+          <span>Lens Sens (<span id="pauseSensLabel">95%</span>)</span>
+          <input id="pauseSensSlider" type="range" min="25" max="220" step="5" value="95" />
+        </label>
+        <label class="modal-field">
+          <span>Gyro Mode</span>
+          <select id="pauseGyroSelect">
+            <option value="off">OFF (Non-Gyro)</option>
+            <option value="ads">ADS Gyro</option>
+            <option value="full">Full Gyro</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="modal-btns">
+        <button id="btnResume" class="cta-btn compact">RESUME</button>
+        <button id="btnPauseSettings" class="sec-btn">⚙ Settings</button>
+        <button id="btnRestartRound" class="sec-btn">Restart</button>
+        <button id="btnQuitLobby" class="sec-btn danger">Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ROUND INTERMISSION ==================== -->
+  <div id="roundSummaryOverlay" class="overlay center-overlay hidden">
+    <div class="modal-card wide">
+      <span class="pill-badge amber" id="rsRoundBadge">ROUND 1 COMPLETE</span>
+      <h2 class="modal-title mt-8" id="rsTitle">Great Round!</h2>
+
+      <div class="kpi-row four mt-16">
+        <div class="kpi-card amber"><span>Headshots</span><strong id="rsHs">0</strong></div>
+        <div class="kpi-card cyan"><span>Body Shots</span><strong id="rsBody">0</strong></div>
+        <div class="kpi-card red"><span>Missed</span><strong id="rsMiss">0</strong></div>
+        <div class="kpi-card green"><span>Accuracy</span><strong id="rsAcc">0%</strong></div>
+      </div>
+
+      <p class="modal-sub mt-12">Optional: Change gun or scope before Round <span id="rsNextNum">2</span> starts!</p>
+      <div class="modal-quick-row">
+        <label class="modal-field"><span>Weapon for Next Round</span><select id="rsWeaponSelect"></select></label>
+        <label class="modal-field"><span>Scope for Next Round</span><select id="rsScopeSelect"></select></label>
+      </div>
+
+      <div class="modal-btns mt-16">
+        <button id="btnNextRound" class="cta-btn compact">START ROUND 2 (2:00)</button>
+        <button id="btnRsLobby" class="sec-btn">Back to Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FINAL REPORT ==================== -->
+  <div id="reportOverlay" class="overlay report-overlay hidden">
+    <div class="report-card">
+      <div class="report-head">
+        <div>
+          <span class="pill-badge amber">FINAL REPORT · 3 ROUNDS × 2 MIN</span>
+          <h2 class="report-title">Aim STudio <span class="brand-by">by zollty</span></h2>
+          <p class="report-meta" id="repMeta">Erangel Range · Jiggle Tracing · M416 (Red Dot)</p>
+        </div>
+        <div id="repRankBadge" class="rank-badge">
+          <strong id="repRankName">ACE MASTER</strong>
+          <span id="repTotalScore">Score: 0</span>
+        </div>
+      </div>
+
+      <div class="kpi-row four">
+        <div class="kpi-card amber"><span>TOTAL HEADSHOTS</span><strong id="repHs">0</strong><small id="repHsSub">0% HS Rate</small></div>
+        <div class="kpi-card cyan"><span>TOTAL BODY SHOTS</span><strong id="repBody">0</strong><small id="repBodySub">0% of shots</small></div>
+        <div class="kpi-card red"><span>TOTAL MISSED</span><strong id="repMiss">0</strong><small id="repMissSub">0% miss rate</small></div>
+        <div class="kpi-card green"><span>OVERALL ACCURACY</span><strong id="repAcc">0%</strong><small id="repKillsSub">0 Eliminations</small></div>
+      </div>
+
+      <div class="report-analytics">
+        <div class="analytic-box">
+          <h3>Shot Breakdown</h3>
+          <div id="repDonutWrap" class="donut-wrap"></div>
+          <div class="legend-row">
+            <span><i class="dot amber"></i>Headshot</span>
+            <span><i class="dot cyan"></i>Body</span>
+            <span><i class="dot red"></i>Miss</span>
+          </div>
+        </div>
+        <div class="analytic-box">
+          <h3>Hit Silhouette Heatmap</h3>
+          <canvas id="heatmapCanvas" width="220" height="220"></canvas>
+        </div>
+        <div class="analytic-box stats-list">
+          <h3>Match Telemetry</h3>
+          <div class="stat-line"><span>Total Shots Fired</span><strong id="repShots">0</strong></div>
+          <div class="stat-line"><span>Total Damage</span><strong id="repDmg">0</strong></div>
+          <div class="stat-line"><span>Tracking Uptime</span><strong id="repTrack">0%</strong></div>
+          <div class="stat-line"><span>Avg Time-to-Kill</span><strong id="repTtk">—</strong></div>
+          <div class="stat-line"><span>Best Hit Streak</span><strong id="repStreak">0</strong></div>
+          <div class="stat-line"><span>Gyro Mode</span><strong id="repGyro">FULL</strong></div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="round-table">
+          <thead>
+            <tr>
+              <th>Round</th><th>Mode</th><th>Gun / Scope</th><th>Headshots</th><th>Body</th><th>Missed</th><th>Acc %</th><th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="repTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="coach-box">
+        <span class="coach-tag">ZOLLTY COACH TIP</span>
+        <p id="repCoachTip"></p>
+      </div>
+
+      <div class="report-actions">
+        <span id="reportToast" class="report-toast hidden"></span>
+        <button id="btnDownloadCard" class="sec-btn">⬇ Save Report PNG</button>
+        <button id="btnShareCard" class="sec-btn">📤 Share Report</button>
+        <button id="btnPlayAgain" class="cta-btn compact">PLAY AGAIN</button>
+        <button id="btnReportLobby" class="sec-btn">Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HISTORY MODAL ==================== -->
+  <div id="historyOverlay" class="overlay center-overlay hidden">
+    <div class="modal-card wide">
+      <div class="modal-head-row">
+        <h2 class="modal-title">Recent Sessions</h2>
+        <button id="btnCloseHistory" class="hud-btn">✕ Close</button>
+      </div>
+      <div id="historyBody" class="history-list mt-12"></div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/report.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
